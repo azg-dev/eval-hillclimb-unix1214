@@ -1,4 +1,4 @@
-> **Personal test fork** of azg-dev/eval-hillclimb for the DeepSeek 1214 Unix runbook experiment. See [EXPERIMENT.md](EXPERIMENT.md). **Safety: model-written shell is never executed here** - scoring uses a non-executing restricted fixture runner (`hillclimb/fixrun.py`); the legacy host-shell `exec` check is disabled by default and fail-closed. Do not enable it outside a throwaway VM. Everything below is the upstream README; the Unix eval adds the `fixture` check type, `evals/unix_basics/`, `config.unix-plain.json` and `config.unix-runbook.json`.
+> **Personal test fork** of azg-dev/eval-hillclimb for the DeepSeek 1214 Unix runbook experiment. See [EXPERIMENT.md](EXPERIMENT.md). **Safety: model-written shell is never executed here** - scoring uses a non-executing restricted fixture runner (`hillclimb/fixrun.py`); the former host-shell `exec` path is removed outright and legacy configs are rejected. Do not run revisions older than the removal commit. Everything below is the upstream README; the Unix eval adds the `fixture` check type, `evals/unix_basics/`, `config.unix-plain.json` and `config.unix-runbook.json`.
 
 # eval-hillclimb
 
