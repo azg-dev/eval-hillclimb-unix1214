@@ -30,6 +30,16 @@ import fnmatch
 import re
 import shlex
 
+# Bounds on untrusted input and work. The runner never executes anything, but
+# it still parses model output, so cap every dimension of that input.
+MAX_SCRIPT_BYTES = 64 * 1024      # whole reply script
+MAX_STATEMENTS = 200              # pipelines per script
+MAX_STAGES = 20                   # stages per pipeline
+MAX_FOR_LOOP_ITEMS = 500          # renames per for-loop
+MAX_LINES = 10000                 # lines carried between stages / output
+MAX_FILE_BYTES = 1024 * 1024      # any virtual file
+MAX_REGEX_LEN = 200               # sed pattern/replacement length
+
 
 class Reject(Exception):
     """Any deviation from the supported subset."""
@@ -70,6 +80,8 @@ class FS:
         parent = n.rsplit("/", 1)[0] if "/" in n else ""
         if parent and parent not in self.dirs:
             raise Reject(f"no such directory for {path!r}")
+        if len(text) > MAX_FILE_BYTES:
+            raise Reject(f"file too large: {path!r}")
         self.files[n] = (self.files.get(n, "") + text) if append else text
 
     def read(self, path):
@@ -362,7 +374,15 @@ def _run_stage(fs, args, stdin_lines):
             m = _SED_EXPR.fullmatch(e.strip())
             if not m:
                 raise Reject(f"unsupported sed expression: {e!r}")
-            exprs.append((re.compile(m.group(1)), m.group(2)))
+            pat, rep = m.group(1), m.group(2)
+            if len(pat) > MAX_REGEX_LEN or len(rep) > MAX_REGEX_LEN:
+                raise Reject("sed expression too long")
+            if re.search(r'[+*]\??\)[+*?]|[+*]{2}', pat):
+                raise Reject("nested-quantifier sed pattern rejected")
+            try:
+                exprs.append((re.compile(pat), rep))
+            except re.error as err:
+                raise Reject(f"bad sed pattern: {err}")
         def apply(lines):
             out = []
             for ln in lines:
@@ -408,10 +428,13 @@ def _for_loops(fs, script):
         if "*" not in glob:
             raise Reject(f"unsupported for-loop glob: {glob!r}")
         d, pat = glob.rsplit("/", 1) if "/" in glob else ("", glob)
-        for name in fs.ls(d if d else "."):
-            if fnmatch.fnmatchcase(name, pat):
-                src_path = d + "/" + name if d else name
-                fs.move(src_path, src_path + "." + suffix)
+        names = [n for n in fs.ls(d if d else ".")
+                 if fnmatch.fnmatchcase(n, pat)]
+        if len(names) > MAX_FOR_LOOP_ITEMS:
+            raise Reject(f"for-loop over {len(names)} items rejected")
+        for name in names:
+            src_path = d + "/" + name if d else name
+            fs.move(src_path, src_path + "." + suffix)
         return " "
     return _FOR_LOOP.sub(apply, script)
 
@@ -424,11 +447,13 @@ def run_script(fs, script):
     output exist at the end are what the task verifier scores.
     """
     out_lines = []
+    if len(script.encode("utf-8", "replace")) > MAX_SCRIPT_BYTES:
+        return ""
     try:
         body = _for_loops(fs, script)
     except Reject:
         body = script
-    for raw_pipeline in _split_unquoted(body, ";&\n"):
+    for raw_pipeline in _split_unquoted(body, ";&\n")[:MAX_STATEMENTS]:
         pipeline = raw_pipeline.strip()
         if not pipeline or pipeline.startswith("#"):
             continue
@@ -437,7 +462,7 @@ def run_script(fs, script):
         try:
             pipeline, target, append = _split_redirect(pipeline)
             stdin_lines = []
-            for stage in _split_unquoted(pipeline, "|"):
+            for stage in _split_unquoted(pipeline, "|")[:MAX_STAGES]:
                 stage = stage.strip()
                 if not stage:
                     raise Reject("empty pipeline stage")
@@ -449,11 +474,15 @@ def run_script(fs, script):
                     stdin_lines = []
                     continue
                 stdin_lines = _run_stage(fs, args, stdin_lines)
+                if len(stdin_lines) > MAX_LINES:
+                    raise Reject("pipeline output too large")
             if target is not None:
                 fs.write(target, "".join(ln + "\n" for ln in stdin_lines),
                          append=append)
             else:
                 out_lines.extend(stdin_lines)
-        except (Reject, ValueError):
+        except (Reject, ValueError, re.error):
             continue
-    return "".join(ln + "\n" for ln in out_lines)
+        if len(out_lines) > MAX_LINES:
+            break
+    return "".join(ln + "\n" for ln in out_lines[:MAX_LINES])

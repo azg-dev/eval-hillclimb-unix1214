@@ -15,6 +15,5 @@
     "max_avg_words_factor": 3.0
   },
   "runs_dir": "runs",
-  "reasoning_effort": "",
-  "allow_host_shell_exec": false
+  "reasoning_effort": ""
 }

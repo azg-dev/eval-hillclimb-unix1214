@@ -108,6 +108,27 @@ def main():
     if a != b:
         failures.append("nondeterministic")
 
+    # legacy exec configs/evalsets are rejected outright, not gated
+    try:
+        run_deterministic({"type": "exec", "setup": "x", "verify": "y"},
+                          fenced("true"))
+        failures.append("exec-not-rejected")
+        print("legacy exec rejection: FAIL")
+    except ValueError as e:
+        print(f"legacy exec rejection: {'PASS' if 'removed' in str(e) else 'FAIL'}")
+
+    # input/work bounds: oversized script fails fast, huge loop fails closed
+    huge = "```bash\n" + "printf 'x\n' > f\n" * 5000 + "\n```"
+    ok = run_deterministic(items["tree-build"]["checks"][0], huge)
+    print(f"oversized script: {'PASS' if not ok else 'FAIL'}")
+    if ok:
+        failures.append("oversized-passed")
+    redos = "```bash\nsed -i 's/(a+)+$/b/' app.conf\n```"
+    ok = run_deterministic(items["sed-transform"]["checks"][0], redos)
+    print(f"nested-quantifier sed: {'PASS' if not ok else 'FAIL'}")
+    if ok:
+        failures.append("redos-passed")
+
     assert extract_script("") == ""
     assert extract_script("```bash\nls\n```") == "ls"
     assert extract_script("plain text") == "plain text"

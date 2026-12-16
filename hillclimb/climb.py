@@ -15,7 +15,6 @@ Fix 5 (floors)           -> avg reply length must stay within the configured
 import os
 import time
 
-from . import checks
 from .engine import Engine
 from .openrouter import OpenRouterClient
 
@@ -25,10 +24,10 @@ def run(config, api_key, mock=False, state_path=None, deadline_s=None):
     (None, out_dir, False) when the deadline hits; call again with the same
     state file to resume. Returns (log, out_dir, True) on completion."""
     cfg = config
-    # Host-shell exec checks stay fail-closed unless explicitly double-opted-in.
-    checks.HOST_EXEC_ALLOWED = (
-        bool(cfg.get("allow_host_shell_exec"))
-        and os.environ.get("HILLCLIMB_ALLOW_HOST_EXEC") == "1")
+    if cfg.get("allow_host_shell_exec"):
+        raise ValueError(
+            "allow_host_shell_exec was removed with the exec check type; "
+            "model-generated shell is never executed. Use fixture checks.")
     client = OpenRouterClient(
         api_key=api_key, model=cfg["model"], base_url=cfg["base_url"],
         min_interval_s=cfg["min_interval_s"], mock=mock)
