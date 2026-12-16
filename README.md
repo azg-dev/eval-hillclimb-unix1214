@@ -1,3 +1,5 @@
+> **Personal test fork** of azg-dev/eval-hillclimb for the DeepSeek 1214 Unix runbook experiment. See [EXPERIMENT.md](EXPERIMENT.md). Everything below is the upstream README; the Unix eval adds an `exec` check type, `evals/unix_basics/`, `config.unix-plain.json` and `config.unix-runbook.json`.
+
 # eval-hillclimb
 
 Eval hill climbing with the five fixes from Anthropic's

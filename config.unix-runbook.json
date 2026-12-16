@@ -1,0 +1,19 @@
+{
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "base_url": "https://openrouter.ai/api/v1",
+  "evalset": "evals/unix_basics/evalset.json",
+  "initial_prompt_file": "evals/unix_basics/prompt_runbook.txt",
+  "train_fraction": 0.67,
+  "seed": 42,
+  "noise_runs": 2,
+  "max_rounds": 0,
+  "temperature": 0.2,
+  "gen_max_tokens": 2000,
+  "grade_max_tokens": 1024,
+  "min_interval_s": 3.0,
+  "floors": {
+    "max_avg_words_factor": 3.0
+  },
+  "runs_dir": "runs",
+  "reasoning_effort": ""
+}
