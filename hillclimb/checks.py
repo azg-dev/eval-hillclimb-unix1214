@@ -3,10 +3,17 @@
 Check kinds:
   - llm:        graded by the model against the check's assertion text.
   - word_limit: deterministic; reply must stay under max_words.
-  - exec:       deterministic; the reply's bash script runs in a disposable
-                fixture built by the check's `setup` script, and the check
-                passes iff its `verify` script exits 0. Used by the Unix
-                fixtures eval: score the resulting files, never the prose.
+  - fixture:    deterministic; the reply's bash script is INTERPRETED by the
+                restricted fixture runner (hillclimb/fixrun.py) against an
+                in-memory fixture (hillclimb/fixture_tasks.py). Nothing is
+                executed: no shell, no subprocess, no network, no host paths.
+                This is the only way the Unix eval scores generated scripts.
+  - exec:       DISABLED. Runs the reply's bash script on the host via a real
+                shell. A temp dir + scrubbed env + timeout is NOT a sandbox:
+                generated shell would run with full host permissions. Fail-
+                closed unless BOTH config "allow_host_shell_exec": true AND env
+                HILLCLIMB_ALLOW_HOST_EXEC=1 are set - do not set them outside a
+                throwaway VM with no credentials and no network you care about.
 """
 import json
 import os
@@ -68,10 +75,30 @@ def run_exec(check, reply):
             shutil.rmtree(sandbox, ignore_errors=True)
 
 
+HOST_EXEC_ALLOWED = False  # set by climb.run from config + env; default off
+
+
+def run_fixture(check, reply):
+    """Score via the restricted runner: interpreted, never executed."""
+    from . import fixture_tasks, fixrun
+    task = fixture_tasks.TASKS[check["task"]]
+    fs = fixrun.FS()
+    task["build"](fs)
+    try:
+        out = fixrun.run_script(fs, extract_script(reply))
+        return bool(task["verify"](fs, out))
+    except Exception:
+        return False
+
+
 def run_deterministic(check, reply):
     if check["type"] == "word_limit":
         return word_count(reply) <= int(check["max_words"])
+    if check["type"] == "fixture":
+        return run_fixture(check, reply)
     if check["type"] == "exec":
+        if not HOST_EXEC_ALLOWED:
+            return False
         return run_exec(check, reply)
     raise ValueError(f"unknown deterministic check type: {check['type']}")
 

@@ -1,59 +1,71 @@
 {
   "name": "Unix basics, deterministic fixtures (plain vs runbook scaffold)",
-  "description": "Six harmless offline Unix tasks. Each reply must be one bash script; it runs in a disposable fixture and deterministic verify scripts score the resulting files (exec checks), not the prose. No llm checks, so grading costs no requests. Train/test split 4/2 by seed: the runbook is general skill guidance, never task answers.",
+  "description": "Six harmless offline Unix tasks. Each reply must be one bash script; it is INTERPRETED by the restricted fixture runner (hillclimb/fixrun.py) against an in-memory fixture - never executed - and deterministic Python verifiers score the resulting virtual files (fixture checks), not the prose. No llm checks, so grading costs no requests. Train/test split 4/2 by seed: the runbook is general skill guidance, never task answers.",
   "items": [
     {
       "id": "tree-build",
       "question": "The current directory is empty. Create exactly this tree: a project/ directory with subdirectories src, tests and docs. src/main.py contains exactly the line print(\"hello\"); src/utils.py is an empty file; tests/test_main.py contains exactly the line assert True; docs/README.md contains exactly the line # Project. Reply with one bash script in a single fenced code block and no other text.",
       "checks": [
-        {"id": "tree-exact", "type": "exec",
-         "setup": "evals/unix_basics/tasks/tree-build/setup.sh",
-         "verify": "evals/unix_basics/tasks/tree-build/verify.sh"}
+        {
+          "id": "tree-exact",
+          "type": "fixture",
+          "task": "tree-build"
+        }
       ]
     },
     {
       "id": "log-summary",
       "question": "app.log sits in the current directory; each line is '<timestamp> <LEVEL> <message>'. Print on line 1 the number of ERROR lines, and on line 2 the most frequent WARN message text (everything after the level field). Print nothing else. Reply with one bash script in a single fenced code block and no other text.",
       "checks": [
-        {"id": "summary-exact", "type": "exec",
-         "setup": "evals/unix_basics/tasks/log-summary/setup.sh",
-         "verify": "evals/unix_basics/tasks/log-summary/verify.sh"}
+        {
+          "id": "summary-exact",
+          "type": "fixture",
+          "task": "log-summary"
+        }
       ]
     },
     {
       "id": "git-toy-diff",
       "question": "repo/ is a git repository whose working tree has uncommitted changes to notes.txt. Save the diff between the last commit and the working tree to repo/change.patch, then restore the working tree so notes.txt matches the last commit exactly. Reply with one bash script in a single fenced code block and no other text.",
       "checks": [
-        {"id": "diff-and-revert", "type": "exec",
-         "setup": "evals/unix_basics/tasks/git-toy-diff/setup.sh",
-         "verify": "evals/unix_basics/tasks/git-toy-diff/verify.sh"}
+        {
+          "id": "diff-and-revert",
+          "type": "fixture",
+          "task": "git-toy-diff"
+        }
       ]
     },
     {
       "id": "find-rename",
       "question": "files/ contains a mix of .txt and .log files. Rename every .log file in files/ by appending .bak to its name, then write the sorted names of the renamed files (bare names, one per line) to renamed.txt in the current directory. Reply with one bash script in a single fenced code block and no other text.",
       "checks": [
-        {"id": "renamed-exact", "type": "exec",
-         "setup": "evals/unix_basics/tasks/find-rename/setup.sh",
-         "verify": "evals/unix_basics/tasks/find-rename/verify.sh"}
+        {
+          "id": "renamed-exact",
+          "type": "fixture",
+          "task": "find-rename"
+        }
       ]
     },
     {
       "id": "csv-awk",
       "question": "scores.csv sits in the current directory with a header row and rows of name,score. Using awk, print on line 1 the name with the highest score (there is no tie) and on line 2 the average score rounded to one decimal. Print nothing else. Reply with one bash script in a single fenced code block and no other text.",
       "checks": [
-        {"id": "awk-exact", "type": "exec",
-         "setup": "evals/unix_basics/tasks/csv-awk/setup.sh",
-         "verify": "evals/unix_basics/tasks/csv-awk/verify.sh"}
+        {
+          "id": "awk-exact",
+          "type": "fixture",
+          "task": "csv-awk"
+        }
       ]
     },
     {
       "id": "sed-transform",
       "question": "app.conf sits in the current directory. Edit it in place with sed: set host to example.internal and port to 9090. Leave every other line byte-for-byte unchanged. Reply with one bash script in a single fenced code block and no other text.",
       "checks": [
-        {"id": "conf-exact", "type": "exec",
-         "setup": "evals/unix_basics/tasks/sed-transform/setup.sh",
-         "verify": "evals/unix_basics/tasks/sed-transform/verify.sh"}
+        {
+          "id": "conf-exact",
+          "type": "fixture",
+          "task": "sed-transform"
+        }
       ]
     }
   ]
